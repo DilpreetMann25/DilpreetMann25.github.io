@@ -1,0 +1,27 @@
+name: Build check
+
+# Fails when the committed pages don't match src/content.mjs,
+# so a content edit can't ship without its rebuilt HTML.
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+      - run: node src/build.mjs
+      - name: Generated files are up to date
+        run: |
+          if ! git diff --exit-code; then
+            echo "::error::The built pages are out of date. Run 'node src/build.mjs' and commit the result."
+            exit 1
+          fi

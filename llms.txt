@@ -1,0 +1,29 @@
+# Dilpreet Mann
+
+> Dilpreet Singh Mann is a third-year Computing Science student at Simon Fraser University in Surrey, BC, Canada, building full-stack apps, AI agents and systems software. Co-op and internship terms from Summer and Fall 2027 in software and web development, AI, data and cloud. Open to relocating to Toronto or Winnipeg.
+
+## Projects
+
+- [HyperSpace](https://dilpreetmann25.github.io/projects/hyperspace/): 5,635 Wikipedia topics on a Poincaré disk. Click any topic and the whole map re-centres around it, so a huge hierarchy fits on one screen. Placed 2nd in the TiDB x AI track at StormHacks 2026.
+- [LiftSync](https://dilpreetmann25.github.io/projects/liftsync/): Logs training and nutrition, then lets an AI coach query your own data to diagnose plateaus and write a corrective training block. Deployed on AWS, with 57 tests running on every push.
+- [Exim Cargo Care](https://dilpreetmann25.github.io/projects/exim-cargo-care/): The website for my family’s customs clearing and freight forwarding company in Ludhiana, India. Static pages built with Astro and Tailwind CSS v4, written to rank for local searches.
+- [AI DJ Mixing System](https://dilpreetmann25.github.io/projects/ai-dj/): Generates DJ transitions between tracks: tempo and key detection, time-stretching and bass swaps across a three-channel mixer. It grew out of DJing Punjabi events.
+- [MapReduce Concurrency Engine](https://dilpreetmann25.github.io/projects/mapreduce/): A multi-threaded MapReduce engine in C for large unstructured text datasets, with a hand-built thread pool and task queue. The final assignment for Systems Programming.
+- SpellCheck++ ([code](https://github.com/DilpreetMann25/SpellCheck-)): An in-memory spell checker on my own open-addressing hash table, with double hashing and dynamic resizing for fast lookups on large word lists.
+- FitPalette ([code](https://github.com/CMPT-276-SUMMER-2025/final-project-7-hills)): A CMPT 276 team web app that scores outfits on colour harmony, so you can pick clothing colours that work together. Built in an agile team with unit tests and peer code reviews.
+- Bhabhi Card Tracker: A mobile tracker for the card game Bhabhi, shipped as a single HTML file with no dependencies: power-card highlighting, a void tracker, an AMOLED theme, haptics and swipe gestures.
+- Sorting Performance Evaluation: An individual performance study of sorting code for CMPT 295, with benchmarks run on SFU’s CSIL Linux workstations.
+
+## Experience
+
+- Junior Business Analyst Co-op, Fraser Health (Surrey, BC · hybrid), Jan – Apr 2027 (incoming)
+- Web Developer, Exim Cargo Care (Ludhiana, India · remote), Ongoing
+- Sales Associate, JD Sports (Abbotsford, BC), Nov 2025 – Sep 2026
+- Windshield Repair Technician, Deco Windshield Repair (Abbotsford, BC), Sep 2024 – Dec 2025
+
+## Links
+
+- [One-page résumé](https://dilpreetmann25.github.io/resume/)
+- [GitHub](https://github.com/DilpreetMann25)
+- [LinkedIn](https://www.linkedin.com/in/dilpreet-mann)
+- Email: dilpreetmann2004@gmail.com

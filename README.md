@@ -1,57 +1,63 @@
-# My Personal Portfolio Website - [https://dilpreetmann25.github.io](https://dilpreetmann25.github.io)
+# dilpreetmann25.github.io
 
-# 🧑‍💻 Dilpreet Mann's Portfolio Website
+My portfolio: **[dilpreetmann25.github.io](https://dilpreetmann25.github.io)**
 
-Welcome to my personal portfolio website repository! This project showcases my development skills, personal projects, and professional experience as a Computing Science student at Simon Fraser University. It’s built with clean HTML, CSS, and JavaScript, and is fully responsive for desktop.
+It's a static site with no framework and no dependencies. One content file feeds every page, a small Node script writes the HTML, and GitHub Pages serves the result straight from this branch.
 
----
+## What's in it
 
-## 📁 Repository Structure
+- **Home page** with selected work, experience, education, skills and an "about" section.
+- **Case studies** for HyperSpace, LiftSync, Exim Cargo Care, the AI DJ and the MapReduce engine. Each one has an illustration the build draws as SVG; the HyperSpace one is a real hyperbolic tree on a Poincaré disk, re-centred with a Möbius transform.
+- **Recruiter mode**: the switch in the header opens a one-page résumé made from the same content, ready to print or save as a PDF.
+- **Ask about me**: type a question and get an answer that links to where it came from on the site. It's keyword retrieval over the site's own text, not a language model, and it says so.
+- **Command palette** (the Search button, ⌘K, Ctrl K or `/`) and a **terminal** (the Terminal button or the `` ` `` key).
+- Smaller touches:
+  - Surrey local time
+  - A light/dark theme switch
+  - Cards that morph into their case study when you open one (View Transitions)
+  - A footer that shows the load time measured in your browser and when the site last changed
+  - A chess-themed 404 page
 
-Here's an overview of the key files and folders included in this repository:
+Every page works with JavaScript turned off, and motion respects your system's reduced-motion setting.
 
-- **`index.html`**  
-  The main HTML file that serves as the homepage and entry point to the website. It defines the structure, layout, and all major sections (Home, About, Portfolio, Skills).
+## Editing
 
-- **`style.css`**  
-  Contains the custom styles used to make the portfolio visually engaging and modern, including animations and dark theme.
+Everything the site says lives in [`src/content.mjs`](src/content.mjs). Change it, rebuild, then commit the source and the generated files together:
 
-- **`script.js`**  
-  Adds smooth scroll functionality and other small interactive behaviors to enhance UX.
+```sh
+node src/build.mjs
+```
 
-- **`images/`**  
-  Stores all static image assets used throughout the website, including:
-  - Project screenshots
-  - Profile photos
-  - Favicon files (`.png` and `.ico`)
-  - Logos (e.g. LeetCode)
+That rewrites `index.html`, `projects/*/index.html`, `resume/index.html`, `404.html`, `assets/data.json`, `llms.txt`, `sitemap.xml`, `robots.txt` and `site.webmanifest`. Don't edit those files by hand: the next build overwrites them, and the **Build check** workflow fails when they don't match `src/content.mjs`.
 
-- **`ResumeP.pdf`**  
-  My resume is included in the repository for quick viewing and download via the "View Resume" button.
+The link-preview images (`assets/img/og/`) and the favicons are rendered with headless Chrome. Re-run this after changing a project's title, kicker or colour (it needs Google Chrome; on macOS it also uses the built-in `sips` to resize icons):
 
----
+```sh
+node src/og.mjs
+```
 
-## 🌐 Live Website
+To preview locally:
 
-You can view the deployed version of this website at:  
-🔗 [https://DilpreetMann25.github.io](https://DilpreetMann25.github.io)
+```sh
+python3 -m http.server 4173
+```
 
----
-## Why I Chose the MIT License
+Then open http://localhost:4173.
 
-I chose the MIT License for my project because it is a permissive and straightforward open-source license. Here’s why it works for me:
+## Layout
 
-- **Freedom to Use and Modify:**  
-  The MIT License allows anyone to use, modify, and distribute my code, even for commercial purposes, as long as they include the original copyright notice and license.
+| Path | What it is |
+| --- | --- |
+| `src/content.mjs` | All the words: bio, projects, experience, skills |
+| `src/build.mjs` | Writes the pages and data files from the content |
+| `src/visuals.mjs` | The project illustrations, drawn as SVG at build time |
+| `src/og.mjs` | Renders link-preview images and favicons |
+| `assets/site.css` | The one stylesheet |
+| `assets/site.js` | The one script; every feature in it is optional |
+| `assets/img/` | Portrait, screenshots, preview images, icons |
 
-- **Encouraging Collaboration:**  
-  By using a permissive license, I want to promote collaboration within the developer community. I believe in sharing knowledge and making it easy for others to build on my work.
+Requires Node 18 or later. There's nothing to install.
 
-- **Simplicity:**  
-  The MIT License is simple and easy to understand, which helps remove legal complexities and barriers for users and contributors alike.
+## License
 
----
-Thank you for checking out my portfolio website repository!
-
-
-
+The code is MIT-licensed (see [LICENSE](LICENSE)). The writing, photos and résumé content are mine and aren't covered by that license.
