@@ -162,6 +162,49 @@
     }
   }
 
+  /* ---------- Surrey's weather, from Open-Meteo (free, no key) ---------- */
+  // Rain or snow in Surrey falls through the hero's dots, and after sunset there they dim.
+  // Preview any state with ?weather=rain, snow, night, heavy rain, light snow,night...
+  const SKY_URL = 'https://api.open-meteo.com/v1/forecast?latitude=49.19&longitude=-122.85' +
+    '&current=temperature_2m,is_day,precipitation,weather_code,wind_speed_10m,wind_direction_10m&timezone=America%2FVancouver';
+  const RAIN = { 51: .3, 53: .5, 55: .7, 56: .4, 57: .6, 61: .4, 63: .65, 65: .9, 66: .5, 67: .8, 80: .45, 81: .7, 82: .95, 95: .8, 96: .9, 99: 1 };
+  const SNOW = { 71: .35, 73: .6, 75: .9, 77: .3, 85: .45, 86: .85 };
+  const SKY_WORDS = { 0: 'clear', 1: 'mainly clear', 2: 'partly cloudy', 3: 'overcast', 45: 'fog', 48: 'freezing fog', 51: 'light drizzle', 53: 'drizzle',
+    55: 'heavy drizzle', 56: 'freezing drizzle', 57: 'freezing drizzle', 61: 'light rain', 63: 'rain', 65: 'heavy rain', 66: 'freezing rain', 67: 'freezing rain',
+    71: 'light snow', 73: 'snow', 75: 'heavy snow', 77: 'snow grains', 80: 'rain showers', 81: 'rain showers', 82: 'heavy rain showers', 85: 'snow showers',
+    86: 'heavy snow showers', 95: 'a thunderstorm', 96: 'a thunderstorm with hail', 99: 'a thunderstorm with hail' };
+  const skyFrom = c => {
+    const code = +c.weather_code, rain = RAIN[code] || (c.precipitation > 0.05 && !SNOW[code] ? 0.3 : 0), snow = SNOW[code] || 0;
+    const rad = (+c.wind_direction_10m || 0) * Math.PI / 180;
+    return {
+      fall: snow ? 'snow' : rain ? 'rain' : '', amount: snow || rain, night: +c.is_day === 0,
+      wind: Math.min(1, (+c.wind_speed_10m || 0) / 40) * -Math.sin(rad), // wind comes FROM this bearing
+      words: SKY_WORDS[code] || 'unsettled', temp: Math.round(+c.temperature_2m),
+    };
+  };
+  const skyPreview = (() => {
+    const q = new URLSearchParams(location.search).get('weather');
+    if (!q) return null;
+    const w = q.toLowerCase(), fall = /snow/.test(w) ? 'snow' : /rain/.test(w) ? 'rain' : '';
+    return { fall, amount: /heavy/.test(w) ? 0.9 : /light/.test(w) ? 0.3 : 0.6, night: /night/.test(w), wind: /wind/.test(w) ? 0.6 : 0.1,
+      words: fall ? `${/heavy/.test(w) ? 'heavy ' : /light/.test(w) ? 'light ' : ''}${fall}` : 'clear', temp: null, preview: true };
+  })();
+  let skyP = null;
+  const getSky = () => {
+    if (skyPreview) return Promise.resolve(skyPreview);
+    try {
+      const hit = JSON.parse(sessionStorage.getItem('dm:sky'));
+      if (hit && Date.now() - hit.t < 15 * 60e3) return Promise.resolve(skyFrom(hit.c));
+    } catch {}
+    return (skyP ||= fetch(SKY_URL)
+      .then(r => (r.ok ? r.json() : Promise.reject(new Error(`HTTP ${r.status}`))))
+      .then(j => {
+        try { sessionStorage.setItem('dm:sky', JSON.stringify({ t: Date.now(), c: j.current })); } catch {}
+        return skyFrom(j.current);
+      })
+      .finally(() => { skyP = null; }));
+  };
+
   /* ---------- the faint dot field behind the hero ---------- */
   const field = $('.field');
   if (field?.getContext) {
@@ -170,13 +213,31 @@
     probe.style.cssText = 'display:none;color:var(--accent)';
     hero.append(probe);
     let W = 0, H = 0, pts = [], px = -1e4, py = -1e4, s = 0, target = 0, raf = 0, ink = '#000', accent = '#2448d8';
+    let sky = { fall: '', amount: 0, night: false, wind: 0 }, drops = [], lastT = 0, owed = 0, inView = true;
     const colors = () => { ink = getComputedStyle(hero).color; accent = getComputedStyle(probe).color; };
-    const draw = () => {
+    const falling = () => !!sky.fall && !reduce.matches && inView && !d.hidden;
+    const rate = () => sky.amount * W / (sky.fall === 'snow' ? 110 : 30); // new drops per second
+    const spawn = y => {
+      const snow = sky.fall === 'snow', v = snow ? 22 + Math.random() * 30 : 280 + Math.random() * 160;
+      drops.push({ x: Math.random() * (W + 80) - 40, y, v, len: 12 + Math.random() * 10, r: 1.4 + Math.random() * 1.2,
+        sway: 6 + Math.random() * 12, ph: Math.random() * 7, f: 0.5 + Math.random() * 0.7 });
+    };
+    const seed = () => {
+      drops = [];
+      if (!falling()) return;
+      const n = Math.round(rate() * H / (sky.fall === 'snow' ? 47 : 360));
+      for (let i = 0; i < n; i++) spawn(Math.random() * H);
+    };
+    const draw = now => {
       raf = 0;
+      const t = typeof now === 'number' ? now : performance.now();
+      const dt = lastT ? Math.min(0.05, (t - lastT) / 1000) : 0;
+      lastT = t;
       s += (target - s) * 0.16;
       if (Math.abs(target - s) < 0.01) s = target;
+      const base = sky.night ? 0.12 : 0.17;
       ctx.clearRect(0, 0, W, H);
-      ctx.globalAlpha = 0.17;
+      ctx.globalAlpha = base;
       ctx.fillStyle = ink;
       ctx.beginPath();
       const hot = [];
@@ -190,14 +251,40 @@
       ctx.fill();
       ctx.fillStyle = accent;
       for (let i = 0; i < hot.length; i += 3) {
-        ctx.globalAlpha = 0.17 + 0.55 * hot[i + 2];
+        ctx.globalAlpha = base + 0.55 * hot[i + 2];
         ctx.beginPath();
         ctx.arc(hot[i], hot[i + 1], 1 + 1.1 * hot[i + 2], 0, Math.PI * 2);
         ctx.fill();
       }
+      if (falling()) {
+        owed += rate() * dt;
+        for (; owed >= 1; owed--) spawn(-24);
+        const snow = sky.fall === 'snow', slant = sky.wind * (snow ? 14 : 0.22);
+        ctx.globalAlpha = snow ? 0.5 : 0.3;
+        ctx.beginPath();
+        drops = drops.filter(p => {
+          p.y += p.v * dt;
+          if (snow) {
+            p.ph += p.f * dt;
+            p.x += slant * dt;
+            const x = p.x + Math.sin(p.ph) * p.sway;
+            ctx.moveTo(x + p.r, p.y);
+            ctx.arc(x, p.y, p.r, 0, Math.PI * 2);
+          } else {
+            p.x += slant * p.v * dt;
+            ctx.moveTo(p.x, p.y);
+            ctx.lineTo(p.x - slant * p.len, p.y - p.len);
+          }
+          return p.y - p.len < H + 4;
+        });
+        if (snow) { ctx.fillStyle = ink; ctx.fill(); }
+        else { ctx.strokeStyle = ink; ctx.lineWidth = 1.2; ctx.lineCap = 'round'; ctx.stroke(); }
+      }
       ctx.globalAlpha = 1;
-      if (s !== target) raf = requestAnimationFrame(draw);
+      if (s !== target || falling()) raf = requestAnimationFrame(draw);
+      else lastT = 0;
     };
+    const redraw = () => { cancelAnimationFrame(raf); raf = 0; draw(); };
     const size = () => {
       const dpr = Math.min(devicePixelRatio || 1, 2), r = hero.getBoundingClientRect();
       W = r.width; H = r.height;
@@ -206,11 +293,15 @@
       pts = [];
       const ox = (W % GAP) / 2 + GAP / 2, oy = (H % GAP) / 2 + GAP / 2;
       for (let y = oy; y < H; y += GAP) for (let x = ox; x < W; x += GAP) pts.push(x, y);
-      draw();
+      if (!drops.length) seed();
+      redraw();
     };
     colors();
     new ResizeObserver(size).observe(hero);
-    d.addEventListener('themechange', () => { colors(); draw(); });
+    new IntersectionObserver(([e]) => { inView = e.isIntersecting; if (inView && !raf) redraw(); }).observe(hero);
+    d.addEventListener('visibilitychange', () => { if (!d.hidden && !raf) redraw(); });
+    d.addEventListener('themechange', () => { colors(); redraw(); });
+    reduce.addEventListener?.('change', () => { seed(); redraw(); });
     if (fine.matches && !reduce.matches) {
       hero.addEventListener('pointermove', e => {
         const r = field.getBoundingClientRect();
@@ -219,6 +310,25 @@
       }, { passive: true });
       hero.addEventListener('pointerleave', () => { target = 0; raf ||= requestAnimationFrame(draw); });
     }
+
+    const note = $('[data-weather]');
+    const applySky = next => {
+      const changed = next.fall !== sky.fall || Math.abs(next.amount - sky.amount) > 0.05;
+      sky = next;
+      hero.classList.toggle('night', !!sky.night);
+      if (changed) seed();
+      redraw();
+      if (note) {
+        const where = 'in Surrey';
+        note.textContent = sky.fall
+          ? `It’s ${sky.fall === 'snow' ? 'snowing' : 'raining'} ${where}${reduce.matches ? ' right now.' : ', so the dots up top are too.'}`
+          : sky.night ? `It’s after sunset ${where}, so the dots up top are dimmed.` : '';
+        if (note.textContent && sky.preview) note.textContent += ' (Weather preview.)';
+      }
+    };
+    const refreshSky = () => getSky().then(applySky).catch(() => {});
+    refreshSky();
+    if (!skyPreview) setInterval(() => { if (!d.hidden) refreshSky(); }, 15 * 60e3);
   }
 
   /* ---------- spotlight borders on cards ---------- */
@@ -390,7 +500,7 @@
   function palBuild(data) {
     const s = data?.site || {};
     const items = [
-      ['Work', '/#work', 'projects portfolio'], ['Experience', '/#experience', 'jobs work history'],
+      ['Work', '/#work', 'projects portfolio'], ['Career map', '/#map', 'graph hyperbolic poincare disk explore connections skills'], ['Experience', '/#experience', 'jobs work history'],
       ['Education and awards', '/#education', 'sfu school courses coursework'], ['Skills', '/#skills', 'stack languages tools'],
       ['About me', '/#about', 'bio photo'], ['Now', '/#now', 'current lately'], ['Ask about me', '/#ask', 'question faq'],
       ['Contact', '/#contact', 'email hire reach'],
@@ -489,7 +599,7 @@
 
   /* ---------- terminal ---------- */
   let term = null, tOut, tIn, tHist = [], tPos = 0;
-  const CMDS = ['help', 'about', 'whoami', 'projects', 'open', 'experience', 'education', 'skills', 'now', 'contact', 'email', 'resume', 'github', 'linkedin', 'ask', 'theme', 'date', 'clear', 'exit'];
+  const CMDS = ['help', 'about', 'whoami', 'projects', 'open', 'experience', 'education', 'skills', 'now', 'contact', 'email', 'resume', 'github', 'linkedin', 'ask', 'map', 'weather', 'theme', 'date', 'clear', 'exit'];
   const link = (href, text) => `<a href="${esc(href)}">${esc(text)}</a>`;
   function tPrint(markup, cls = '') {
     const div = d.createElement('div');
@@ -556,6 +666,7 @@
           'about        who I am', 'projects     what I’ve built (then: open liftsync)', 'experience   where I’ve worked',
           'education    school and coursework', 'skills       languages and tools', 'now          what I’m up to',
           'contact      how to reach me (email copies my address)', 'resume       the one-page résumé', 'ask <q>      ask anything about me',
+          'map [name]   everything on a Poincaré disk (try: map python)', 'weather      Surrey right now, which the home page follows',
           'theme        switch between light and dark', 'clear, exit',
         ].map(esc).join('\n'));
       case 'whoami':
@@ -593,6 +704,23 @@
       case 'github': return after(350, s.github, 'GitHub');
       case 'linkedin': return after(350, s.linkedin, 'LinkedIn');
       case 'ask': return tPrint(arg ? ask(arg) : 'Usage: ask &lt;question&gt;. Try: ask are you free in summer?', arg ? '' : 'err');
+      case 'map': case 'graph': {
+        const q = arg.trim();
+        if ($('[data-map]')) {
+          term.close();
+          go('/#map');
+          if (q) d.dispatchEvent(new CustomEvent('map:focus', { detail: q }));
+          return;
+        }
+        return after(350, `/#map${q ? `/${encodeURIComponent(q)}` : ''}`, 'the career map');
+      }
+      case 'weather': case 'forecast': {
+        try {
+          const w = await getSky();
+          return tPrint(esc(`${s.location}: ${w.words}${w.temp != null ? `, ${w.temp}°C` : ''}${w.night ? ', after sunset' : ''}.${w.preview ? ' (Preview from the address bar.)' : ''}`) +
+            `\n<span class="mute">The dots on the ${link('/', 'home page')} follow Surrey’s weather: rain and snow fall through them, and they dim after sunset.</span>`);
+        } catch { return tPrint('Couldn’t reach the weather service. Try again in a minute.', 'err'); }
+      }
       case 'theme': {
         const want = ['light', 'dark'].includes(arg) ? arg : theme() === 'dark' ? 'light' : 'dark';
         setTheme(want);
