@@ -8,6 +8,8 @@ import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { site, highlights, projects, experience, education, awards, skills, now, beyond } from './content.mjs';
 import { drawVisual } from './visuals.mjs';
+import { careerGraph } from './graph.mjs';
+import { layout, neighbours, drawMap, panelHTML } from '../assets/map.js';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
@@ -44,6 +46,8 @@ const icon = {
 /* ---------- shared page frame ---------- */
 const css = `/assets/site.css?v=${version('assets/site.css')}`;
 const js = `/assets/site.js?v=${version('assets/site.js')}`;
+const mapJs = `/assets/map.js?v=${version('assets/map.js')}`;
+const graph = careerGraph(), graphAdj = neighbours(graph);
 
 function head({ title, description, path, og = 'home', type = 'website', extra = '' }) {
   return `<!DOCTYPE html>
@@ -92,7 +96,7 @@ function header(current) {
   <div class="wrap top-in">
     <a class="brand" href="/" aria-label="${esc(site.name)}, home"><span class="mark" aria-hidden="true">DM</span><span class="brand-name">${esc(site.name)}</span></a>
     <nav class="nav" aria-label="Main">
-      <a href="/#work" data-decode>Work</a><a href="/#experience" data-decode>Experience</a><a href="/#about" data-decode>About</a><a href="/#contact" data-decode>Contact</a>
+      <a href="/#work" data-decode>Work</a><a href="/#map" data-decode>Map</a><a href="/#experience" data-decode>Experience</a><a href="/#about" data-decode>About</a><a href="/#contact" data-decode>Contact</a>
     </nav>
     <div class="top-actions">
       <button class="kbtn" type="button" data-palette aria-label="Search and commands" title="Search">${icon.search}<span class="kbtn-text">Search</span><kbd data-mod>Ctrl K</kbd></button>
@@ -114,7 +118,7 @@ function footer() {
     <nav class="foot-links" aria-label="Footer">
       <a href="/resume/">Résumé</a><a href="${site.github}">GitHub</a><a href="${site.linkedin}">LinkedIn</a><button type="button" data-terminal>Terminal</button><a href="${site.github}/${site.repo.split('/')[1]}">Source</a>
     </nav>
-    <p class="foot-meta"><span data-speed></span><span data-updated></span></p>
+    <p class="foot-meta"><span data-speed></span><span data-updated></span><span data-weather></span></p>
   </div>
 </footer>`;
 }
@@ -201,6 +205,31 @@ function home() {
     <h3 class="sub-h">More projects</h3>
     <div class="minis">
         ${rest.map(mini).join('\n        ')}
+    </div>
+  </div>
+</section>`;
+
+  const meAt = graph.nodes.findIndex(n => n.type === 'me'), meNode = graph.nodes[meAt];
+  const legend = [['project', 'Project'], ['job', 'Experience'], ['course', 'Course'], ['skill', 'Skill'], ['hobby', 'Beyond code']];
+  const mapSec = `<section class="section" id="map" aria-labelledby="map-h">
+  <div class="wrap">
+    <div class="sec-head"><h2 id="map-h">Career map</h2><p>My projects, jobs, courses, skills and hobbies on a Poincaré disk, the geometry behind HyperSpace, connected wherever one led to another.</p></div>
+    <div class="map" data-map>
+      <div class="map-stage">
+        <p class="map-cap" aria-hidden="true"><span>${esc(meNode.kind)}</span>${esc(meNode.label)}</p>
+        ${drawMap(graph, layout(graph, graphAdj, meAt))}
+        <div class="map-tools">
+          <button class="chip" type="button" data-map-back hidden>${icon.back}<span>Back</span></button>
+          <button class="chip" type="button" data-map-home hidden>Start over</button>
+          <p class="map-hint" data-js-only hidden>Click anything to bring it to the centre<span class="map-fine">, or drag to look around</span>.</p>
+        </div>
+        <ul class="map-legend" aria-label="Key">${legend.map(([t, l]) => `<li><i class="sw t-${t}" aria-hidden="true"></i>${l}</li>`).join('')}</ul>
+      </div>
+      <aside class="map-panel" aria-label="Selected on the map">
+        ${panelHTML(graph, graphAdj, meAt)}
+      </aside>
+      <p class="sr-only" aria-live="polite" data-map-status></p>
+      <script type="application/json" class="map-data">${JSON.stringify(graph).replace(/</g, '\\u003c')}</script>
     </div>
   </div>
 </section>`;
@@ -317,8 +346,8 @@ function home() {
     type: 'profile',
     current: 'home',
     bodyClass: 'home',
-    extra: `\n<script type="application/ld+json">${JSON.stringify(person)}</script>`,
-    body: [hero, proof, work, exp, edu, skillSec, about, ask, contact].join('\n\n'),
+    extra: `\n<script type="module" src="${mapJs}"></script>\n<script type="application/ld+json">${JSON.stringify(person)}</script>`,
+    body: [hero, proof, work, mapSec, exp, edu, skillSec, about, ask, contact].join('\n\n'),
   });
 }
 
@@ -486,6 +515,8 @@ function knowledge() {
     `I speak ${site.spokenLanguages.join(', ')}.`, '/#about', 'About');
   add('How did you build this site?', ['site', 'website', 'portfolio', 'built', 'build', 'page', 'made', 'stack', 'framework'],
     'By hand: plain HTML and CSS, a little JavaScript and a zero-dependency Node build script that turns one content file into every page. The source is on GitHub.', `${site.github}/${site.repo.split('/')[1]}`, 'Source');
+  add('What is the career map?', ['map', 'graph', 'poincare', 'poincaré', 'disk', 'explore', 'connections', 'connected', 'connect', 'network'],
+    'A section on the home page that puts my projects, jobs, courses, skills and hobbies on a Poincaré disk, the geometry behind HyperSpace. Click anything to bring it to the centre and see what it connects to.', '/#map', 'Career map');
   add('Where have you worked?', ['worked', 'work', 'experience', 'employment', 'employer', 'employers', 'jobs', 'company', 'companies', 'career', 'history', 'professional'],
     `${experience.map(e => `${e.role} at ${e.org} (${e.when}${e.badge ? `, ${e.badge.toLowerCase()}` : ''})`).join('; ')}.`, '/#experience', 'Experience');
   add('What AI work have you done?', ['ai', 'llm', 'llms', 'agent', 'agents', 'agentic', 'machine', 'learning', 'ml', 'model', 'models', 'artificial', 'intelligence', 'rag', 'retrieval'],
