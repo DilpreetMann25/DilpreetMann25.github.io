@@ -1,0 +1,12 @@
+# macOS
+.DS_Store
+
+# Local tooling
+node_modules/
+.claude/
+
+# Private files that must never be published (phone number, student ID)
+reume-new.pdf
+
+# The trick-lab demo page (it lives as a claude.ai artifact)
+trick-lab/
